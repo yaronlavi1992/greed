@@ -1,0 +1,11 @@
+{
+  "name": "greed-close",
+  "displayName": "greed close",
+  "description": "Closes a window on a herdr worktree when greed rm is about to delete it, or once the folder is gone.",
+  "publisher": "me",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.80.0" },
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "capabilities": { "untrustedWorkspaces": { "supported": true } }
+}

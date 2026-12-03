@@ -1,0 +1,7 @@
+{
+  "name": "greed",
+  "owner": { "name": "greed" },
+  "plugins": [
+    { "name": "greed", "source": "./mod/greed", "description": "Link to greed's page" }
+  ]
+}

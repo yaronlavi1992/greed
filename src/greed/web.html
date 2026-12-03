@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>greed</title>
+<link rel="icon" href="/avatar.png">
+<script src="https://unpkg.com/idiomorph@0.7.4/dist/idiomorph.min.js"></script>
+<style>
+/* shadcn/ui zinc tokens (new-york, Tailwind v4 oklch values); green, yellow and blue have no shadcn equivalent. */
+:root {
+  --radius: 0.625rem;
+  --bg: oklch(1 0 0); --card: oklch(1 0 0); --ink: oklch(0.141 0.005 285.823);
+  --dim: oklch(0.552 0.016 285.938); --faint: oklch(0.705 0.015 286.067); --line: oklch(0.92 0.004 286.32);
+  --chip: oklch(0.967 0.001 286.375); --hover: oklch(0.967 0.001 286.375); --ring: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.21 0.006 285.885); --accent-fg: oklch(0.985 0 0); --blue: oklch(0.546 0.245 262.881);
+  --green: oklch(0.596 0.145 163.225); --yellow: oklch(0.666 0.179 58.318); --red: oklch(0.577 0.245 27.325);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: oklch(0.141 0.005 285.823); --card: oklch(0.21 0.006 285.885); --ink: oklch(0.985 0 0);
+          --dim: oklch(0.705 0.015 286.067); --faint: oklch(0.552 0.016 285.938); --line: oklch(1 0 0 / 10%);
+          --chip: oklch(0.274 0.006 286.033); --hover: oklch(0.274 0.006 286.033); --ring: oklch(0.552 0.016 285.938);
+          --accent: oklch(0.92 0.004 286.32); --accent-fg: oklch(0.21 0.006 285.885); --blue: oklch(0.707 0.165 254.624);
+          --green: oklch(0.765 0.177 163.223); --yellow: oklch(0.828 0.189 84.429); --red: oklch(0.704 0.191 22.216); }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+       font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 780px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 14px; }
+.num { font-variant-numeric: tabular-nums; }
+.dim { color: var(--dim); }
+.bad { color: var(--red); }
+
+header { display: flex; align-items: center; gap: 12px; padding: 0 2px; }
+header img { width: 36px; height: 36px; border-radius: 50%; }
+header h1 { font-size: 17px; font-weight: 600; margin: 0; }
+header .meta { margin-left: auto; font-size: 12px; color: var(--faint); }
+
+section { background: var(--card); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+section > h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 6px;
+               font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--dim); }
+section > h2 .count { font-weight: 500; color: var(--faint); }
+
+/* One grid per list, so every column lines up across rows. */
+.list { display: grid; }
+.item { display: grid; align-items: center; column-gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.topics .item { grid-template-columns: 1fr auto 72px; }
+.tickets .item { grid-template-columns: 76px 1fr 96px; }
+.meeting .item { grid-template-columns: 52px 1fr auto; }
+.events .item { grid-template-columns: 44px 76px 1fr; padding: 5px 0; font-size: 13px; border-top: 0; }
+.name { font-weight: 500; }
+.when { color: var(--dim); font-size: 13px; text-align: right; white-space: nowrap; }
+.key { font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--dim); white-space: nowrap; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+button { font: 500 13px/1 inherit; font-family: inherit; height: 32px; padding: 0 12px; border-radius: calc(var(--radius) - 2px); cursor: pointer;
+         border: 1px solid var(--line); background: var(--card); color: var(--ink); white-space: nowrap; box-shadow: var(--shadow-xs);
+         transition: background .15s, box-shadow .15s; }
+button:hover { background: var(--hover); }
+button:focus-visible, .start input:focus, textarea:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+button.primary:hover { background: color-mix(in oklch, var(--accent) 90%, transparent); }
+.list button { width: 100%; }
+
+.tip { display: none; position: absolute; left: -1px; right: -1px; top: calc(100% + 6px); z-index: 3; background: var(--card);
+       border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1); }
+
+.switches { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-weight: 500; }
+.switch .track { width: 32px; height: 18px; border-radius: 9px; background: var(--chip); border: 1px solid var(--line); position: relative; transition: background .2s; }
+.switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--faint); transition: left .2s, background .2s; }
+.switch.on .track { background: var(--accent); border-color: var(--accent); }
+.switch.on .track::after { left: 16px; background: var(--accent-fg); }
+.status { margin-top: 10px; font-size: 13px; color: var(--dim); }
+
+.need { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.need:first-child { border-top: 0; padding-top: 4px; }
+.need .who { display: flex; gap: 8px; align-items: baseline; }
+.need .badge { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--dim); background: var(--chip); padding: 4px 6px; border-radius: calc(var(--radius) - 4px); }
+.need .who .when { margin-left: auto; }
+.need .ask { color: var(--ink); }
+blockquote { max-height: 12em; overflow-y: auto; overscroll-behavior: contain; margin: 2px 0 0; padding: 8px 12px; background: var(--chip); border-radius: calc(var(--radius) - 2px); color: var(--dim); white-space: pre-wrap; }
+.facts { margin: 4px 0 0; padding-left: 18px; color: var(--dim); }
+.facts li { margin: 2px 0; }
+.facts .unsure { list-style: "? "; font-style: italic; }
+.start { display: flex; gap: 8px; }
+.start input { flex: 1; height: 32px; padding: 0 10px; border-radius: calc(var(--radius) - 2px); box-shadow: var(--shadow-xs); border: 1px solid var(--line); background: var(--card);
+               color: var(--ink); font: inherit; font-size: 13px; }
+.worklist { background: none; border: 0; padding: 0; display: grid; gap: 6px; }
+.worklist > h2 { padding: 0 4px; margin-bottom: 2px; }
+.work { background: var(--card); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); box-shadow: var(--shadow-xs); }
+.work[open] { border-color: var(--ring); }
+.work > summary { display: grid; grid-template-columns: 22px 18px 76px 1fr auto; align-items: center; column-gap: 10px;
+                  padding: 8px 12px; list-style: none; cursor: pointer; font-size: 13px; border-radius: calc(var(--radius) + 4px); }
+.work > summary:hover { background: var(--hover); }
+details.work > summary::before, details.work[open] > summary::before { content: none; display: none; }
+.work > summary::-webkit-details-marker { display: none; }
+.needrow > summary { grid-template-columns: 40px 170px 1fr auto; }
+.needrow .badge { justify-self: start; }
+.needrow .badge { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--dim); background: var(--chip); padding: 4px 6px; border-radius: calc(var(--radius) - 4px); }
+.needrow .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.needrow > .body { padding-left: 14px; }
+.needrow .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.work > .body { display: grid; gap: 10px; padding: 4px 14px 14px 46px; }
+.work .need { border-top: 0; padding: 0; }
+.work .meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.work .meta .actions { margin: 0; }
+.work a { color: var(--ink); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); }
+.work a:hover { text-decoration-color: currentColor; }
+.work .pr { color: var(--dim); font-size: 12px; white-space: nowrap; }
+.state { position: relative; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50%; }
+.state svg { width: 16px; height: 16px; }
+.state.needs { color: var(--blue); } .state.stuck { color: var(--red); } .state.working { color: var(--yellow); }
+.state.ready { color: var(--green); } .state.waiting { color: var(--dim); } .state.review, .state.idle { color: var(--faint); }
+.state:hover { background: var(--chip); }
+.state .tip { display: none; position: absolute; left: 28px; top: -6px; z-index: 4; width: max-content; max-width: 340px; white-space: normal;
+              background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px;
+              box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1); font-size: 12px; line-height: 1.45; cursor: default; }
+.state .tip b { display: block; margin-bottom: 2px; }
+.state:hover .tip { display: block; }
+.state.working svg { animation: spin 1.4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.rev { font: 700 10px/16px ui-monospace, SFMono-Regular, Menlo, monospace; width: 16px; height: 16px; text-align: center; border-radius: 4px;
+       background: color-mix(in srgb, #b07ce8 22%, transparent); color: #b07ce8; }
+@media (max-width: 560px) { .work > summary { grid-template-columns: 22px 18px 1fr; } .work > summary .key, .work .pr { display: none; } .work > .body { padding-left: 14px; } }
+.small { font-size: 13px; }
+.tldr { font-size: 14px; }
+details summary { cursor: pointer; color: var(--dim); font-size: 13px; list-style: none; }
+details summary::before { content: "▸ "; }
+details[open] summary::before { content: "▾ "; }
+details blockquote { margin-top: 6px; }
+textarea { width: 100%; font: inherit; font-size: 13px; line-height: 1.45; color: var(--ink); background: var(--card); resize: vertical;
+           border: 1px solid var(--line); border-radius: calc(var(--radius) - 2px); padding: 8px 10px; box-shadow: var(--shadow-xs); }
+.need .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--card); color: var(--ink);
+         border: 1px solid var(--line); box-shadow: 0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1);
+         padding: 10px 14px; border-radius: var(--radius); opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; font-size: 13px; }
+#toast.show { opacity: .96; }
+</style>
+</head>
+<body>
+<main id="app"><p class="dim">Loading…</p></main>
+<div id="toast"></div>
+<script>
+const TOKEN = "__TOKEN__";
+const app = document.getElementById("app");
+// Morphing keeps focus, caret and the rows' own elements across refreshes; a details' open state is mine,
+// so the morph never touches it. Without the CDN script the page falls back to a full re-render.
+const paint = html => window.Idiomorph
+  ? Idiomorph.morph(app, html, {morphStyle: "innerHTML", ignoreActiveValue: true, restoreFocus: true,
+      callbacks: {beforeAttributeUpdated: (name, node) => !(name === "open" && node.tagName === "DETAILS")}})
+  : app.innerHTML = html;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const arg = v => esc(JSON.stringify(v));
+const clock = t => new Date(t * 1000).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+const when = t => {
+  const d = new Date(t * 1000), today = new Date();
+  if (d.toDateString() === today.toDateString()) return "Today, " + clock(t);
+  const y = new Date(today); y.setDate(today.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "Yesterday, " + clock(t);
+  return d.toLocaleDateString("en-GB", {day: "numeric", month: "short"}) + ", " + clock(t);
+};
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+
+function toast(text) {
+  const t = document.getElementById("toast");
+  t.textContent = text; t.classList.add("show");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 3500);
+}
+
+async function act(kind, value, extra = {}) {
+  last = "";
+  const r = await fetch("/action", {method: "POST", headers: {"Content-Type": "application/json", "X-Greed-Token": TOKEN},
+                                    body: JSON.stringify({kind, arg: value, ...extra})});
+  const out = await r.json().catch(() => ({ok: false, error: r.statusText}));
+  toast(out.ok ? (out.out || "Done") : "Failed: " + out.error);
+  load();
+}
+
+function followStatus(f) {
+  if (f.trouble) return `<span class="bad">${esc(f.trouble)}</span>`;
+  if (!f.app) return '<span class="bad">Teams is closed, so no new Teams message is read.</span>';
+  if (f.error) return `<span class="bad">Last pass failed (${esc(f.error.slice(0, 80))}); retrying.</span>`;
+  return `Teams read at ${f.read_at ? clock(f.read_at) : "–"} · ${f.running ? "pass running" : f.pass_at ? "last pass " + clock(f.pass_at) : "no pass yet"}`;
+}
+
+function need(n) {
+  const parts = n.line.split(" · ");
+  const since = parts.at(-1).startsWith("since ") ? parts.pop().slice(6) : "";
+  const [who, where, ...ask] = parts;
+  const facts = n.checked.length + n.unsure.length;
+  return `<details class="work needrow" data-key="n-${esc(n.n)}">
+    <summary><span class="badge">${esc(n.n)}</span>
+      <span class="name">${esc(who)}<span class="dim"> ${esc(where || "")}</span></span>
+      <span class="ellipsis">${esc(cap(ask.join(" · ")))}</span>
+      <span class="pr">${facts ? `${n.checked.length} checked${n.unsure.length ? ` · ${n.unsure.length} open` : ""} · ` : ""}${esc(since)}</span></summary>
+    <div class="body">
+      ${facts ? `<ul class="facts">${n.checked.map(f => `<li>${esc(f)}</li>`).join("")}${n.unsure.map(f => `<li class="unsure">${esc(f)}</li>`).join("")}</ul>` : ""}
+      ${n.draft ? `<blockquote>${esc(n.draft)}</blockquote>` : ""}
+      <div class="actions">
+        <button onclick="act('done', ${arg(n.n)})">Mark done</button>
+        <button class="primary" onclick="act('draft', ${arg(n.n)})">${n.draft ? "Open with draft" : "Open"}</button>
+      </div>
+    </div></details>`;
+}
+
+function relayCard(r) {
+  return `<div class="need" data-relay="${esc(r.n)}">
+    <div class="who"><span class="badge">${esc(r.n)}</span><span class="dim">${esc(r.why)}</span></div>
+    <textarea rows="${Math.min(8, Math.max(2, r.text.split("\n").length + Math.floor(r.text.length / 90)))}">${esc(r.text)}</textarea>
+    <div class="actions"><button onclick="act('dismiss', ${arg(r.n)})">Dismiss</button>
+      <button class="primary" onclick="act('send', ${arg(r.n)}, {text: this.closest('.need').querySelector('textarea').value})">Send to ${esc(r.key)}</button></div></div>`;
+}
+
+const PR_WORD = {approved: "approved", waiting: "waiting for reviewers", "ci run": "CI running", unassigned: "no reviewer yet",
+  draft: "draft", feedback: "has feedback", changes: "changes requested", conflict: "conflicts with main", failing: "CI failing", review: "your review or approval is due"};
+
+const ICON = {
+  needs: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7a4 4 0 0 1 8 0c0 3 1.2 4 1.2 4H2.8S4 10 4 7Z"/><path d="M6.5 13.2a1.6 1.6 0 0 0 3 0"/></svg>',
+  stuck: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5.5 1.8h5l3.7 3.7v5l-3.7 3.7h-5l-3.7-3.7v-5Z"/><path d="M8 5v3.6M8 11h.01" stroke-linecap="round"/></svg>',
+  working: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 8a6 6 0 1 1-6-6"/></svg>',
+  review: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/></svg>',
+  ready: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.3"/><path d="m5.3 8.2 1.8 1.8 3.6-3.8"/></svg>',
+  waiting: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.8h8M4 14.2h8M5 1.8v2.4L8 8l3-3.8V1.8M5 14.2v-2.4L8 8l3 3.8v2.4"/></svg>',
+  idle: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.3" stroke-dasharray="2.2 2.2"/></svg>',
+};
+
+function workRow(w) {
+  const prWord = w.pr ? (PR_WORD[w.pr.word] || w.pr.word) : "no PR yet";
+  const pr = w.pr ? `<a href="${esc(w.pr.url)}" target="_blank" rel="noopener">#${w.pr.number}</a> <span class="dim">${esc(prWord)}</span>` : '<span class="dim">no PR yet</span>';
+  const tip = `<b>${esc(w.label)}${w.reviewing ? " · reviewing" : ""}</b>${esc(w.why || w.tldr || prWord)}${w.questions.length ? `<br>${w.questions.length} open question${w.questions.length > 1 ? "s" : ""}` : ""}${w.relays.length ? "<br>A reply is drafted" : ""}`;
+  return `<details class="work" data-key="w-${esc(w.key)}">
+    <summary><span class="state ${w.state}" onclick="event.preventDefault()">${ICON[w.state]}<span class="tip">${tip}</span></span>
+      ${w.reviewing ? '<span class="rev" title="Reviewing someone else\'s PR">R</span>' : "<span></span>"}
+      <span class="key">${esc(w.key)}</span>
+      <span class="ellipsis">${esc(w.title)}</span>
+      <span class="pr">${w.pr ? "#" + w.pr.number : ""}</span></summary>
+    <div class="body">
+      ${w.why ? `<div class="bad small">Waiting on you in its session: ${esc(w.why)}</div>` : ""}
+      ${w.tldr ? `<div class="tldr">${esc(w.tldr)}</div>` : ""}
+      ${w.questions.length ? `<div class="questions"><div class="dim small">Open questions</div>${w.questions.map(q => `<div>? ${esc(q)}</div>`).join("")}</div>` : ""}
+      ${w.relays.map(relayCard).join("")}
+      ${w.said ? `<details data-key="said-${esc(w.key)}"><summary>Last answer${w.at ? ", " + when(w.at) : ""}</summary><blockquote data-key="q-${esc(w.key)}">${esc(w.said.replace(/\*\*|`/g, ""))}</blockquote></details>` : ""}
+      <div class="meta"><span>${pr}</span><span class="actions">${w.session ? `<button onclick="act('session', ${arg(w.session)})">Open session</button>` : ""}</span></div>
+    </div></details>`;
+}
+
+function workSection(rows) {
+  if (!rows.length) return "";
+  const counts = ["needs", "stuck"].map(k => [k, rows.filter(r => r.state === k).length]).filter(([, n]) => n);
+  return `<section class="worklist"><h2>Work<span class="count">${counts.map(([k, n]) => `${n} ${k === "needs" ? "need you" : "stuck"}`).join(" · ") || rows.length}</span></h2>
+    ${rows.map(workRow).join("")}</section>`;
+}
+
+function render(s) {
+  const sw = (key, label) => `<div class="switch ${s[key] ? "on" : ""}" role="switch" aria-checked="${s[key]}"
+      onclick="act('switch', ${arg(key)}, {on: ${!s[key]}})"><span class="track"></span>${label}</div>`;
+  const m = s.meeting;
+  paint(`
+    <header><img src="/avatar.png" alt=""><h1>greed</h1>
+      <span class="meta">${s.daemon ? "Updated " + clock(Date.now() / 1000) : '<span class="bad">Daemon not running: greed daemon start</span>'}</span></header>
+    <section>
+      <div class="switches">${sw("watch", "Watch")}${sw("follow", "Follow")}${sw("oncall", "On-call")}</div>
+      ${s.follow ? `<div class="status">${followStatus(s.follow_health)}</div>` : ""}
+    </section>
+    ${s.needs.length ? `<section class="worklist"><h2>Needs you <span class="count">${s.needs.length}</span></h2>${s.needs.map(need).join("")}</section>` : ""}
+    ${workSection(s.work || [])}
+    ${m ? `<section class="meeting"><h2>Next meeting</h2><div class="list"><div class="item">
+        <span class="num">${clock(m.at)}</span><span class="name">${esc(m.title)}</span>
+        ${m.ready ? `<button onclick="act('open', ${arg(m.path)})">Open prep</button>` : '<span class="when">Prep ready about 25 min before</span>'}
+      </div></div></section>` : ""}
+    ${s.topics.length ? `<section class="topics"><h2>Topics</h2><div class="list">${s.topics.map(t => `<div class="item">
+        <span class="name">${esc(t.name)}</span><span class="when">Updated ${when(t.updated)}</span>
+        <button onclick="act('open', ${arg(t.path)})">Open</button></div>`).join("")}</div></section>` : ""}
+    <section class="events"><h2>Recent events</h2><div class="list">${s.events.map(e => `<div class="item">
+        <span class="num dim">${clock(e.at)}</span><span class="key">${esc(e.key)}</span><span class="ellipsis" title="${esc(e.text)}">${esc(e.text)}</span></div>`).join("")}</div></section>
+    <section><h2>Start a ticket</h2>
+      <form class="start" onsubmit="event.preventDefault(); const k = this.key.value.trim().toUpperCase(); if (k) act('implement', k); this.reset()">
+        <input name="key" placeholder="PROJ-3140 or 3140" autocomplete="off" pattern="([A-Za-z]+-)?[0-9]+"><button class="primary">Implement</button></form>
+    </section>
+    ${s.tickets.length ? `<section class="tickets"><h2>Selected tickets <span class="count">${s.tickets.length}</span></h2><div class="list">${s.tickets.map(t => `<div class="item">
+        <span class="key">${esc(t.key)}</span><span class="ellipsis" title="${esc(t.summary)}">${esc(t.summary)}</span>
+        <button onclick="act('implement', ${arg(t.key)})">Implement</button></div>`).join("")}</div></section>` : ""}`);
+}
+
+// Re-rendering only when something changed, and putting back what was open and how far it was
+// scrolled, so a refresh never yanks a long answer away while I read it.
+let last = "";
+const closedByMe = new Set();
+document.addEventListener("toggle", e => {
+  const d = e.target;
+  if (d.dataset?.default === "open" && e.isTrusted !== false) d.open ? closedByMe.delete(d.dataset.key) : closedByMe.add(d.dataset.key);
+}, true);
+function keep() {
+  return {y: window.scrollY,
+          open: [...document.querySelectorAll("details[open]")].map(d => d.dataset.key),
+          closed: [...closedByMe],
+          scroll: Object.fromEntries([...document.querySelectorAll("[data-key]")].map(e => [e.dataset.key, e.scrollTop])),
+          drafts: Object.fromEntries([...document.querySelectorAll("[data-relay] textarea")].map(t => [t.closest("[data-relay]").dataset.relay, t.value]))};
+}
+function restore(k) {
+  document.querySelectorAll('details[data-default="open"]').forEach(d => { if (!k.closed.includes(d.dataset.key)) d.setAttribute("open", ""); });
+  k.open.forEach(key => document.querySelector(`details[data-key="${CSS.escape(key)}"]`)?.setAttribute("open", ""));
+  Object.entries(k.scroll).forEach(([key, top]) => { const e = document.querySelector(`[data-key="${CSS.escape(key)}"]`); if (e) e.scrollTop = top; });
+  Object.entries(k.drafts).forEach(([n, v]) => { const t = document.querySelector(`[data-relay="${CSS.escape(n)}"] textarea`); if (t) t.value = v; });
+  window.scrollTo(0, k.y);
+}
+
+function apply(text) {
+  if (text === last) return;
+  last = text;
+  const k = keep();
+  render(JSON.parse(text));
+  restore(k);
+}
+
+async function load() {
+  try {
+    apply(await (await fetch("/state.json", {cache: "no-store"})).text());
+  } catch (e) {
+    app.innerHTML = '<section class="bad">greed isn\'t answering. Is the daemon running?</section>';
+  }
+}
+load();
+// The daemon pushes the state whenever it changes; EventSource reconnects by itself after a restart.
+const stream = new EventSource("/events");
+stream.onmessage = e => apply(e.data);
+stream.onerror = () => { if (stream.readyState === EventSource.CLOSED) load(); };
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+# Copy to ~/.config/greed/config.toml (or point $GREED_CONFIG at it). Every key is optional;
+# the values below are the defaults unless marked "example".
+
+[greed]
+state = "~/.local/state/greed"
+client = "desktop"            # where interactive sessions open: "desktop" (Claude Desktop) or "herdr"
+
+[me]
+name = "Your Name"            # example; how you appear in Teams and Confluence, to tell your messages apart
+
+[repo]
+path = "~/code/app"           # the git checkout greed works in
+frontend = "frontend"         # subdirectory with the frontend, for dependency installs
+backend = "backend"
+local_config = []             # untracked files copied into each new worktree, e.g. ["backend/.env"]
+
+[notes]
+path = "~/Documents/notes"    # the notes repo that briefings and meeting notes live in
+briefings = "20-workflows/briefings"
+meetings = "10-meetings"
+
+[stack]
+domain = "app.localhost"      # each ticket's stack is served at http://<key>.<domain>
+# Shell commands that start a checkout's servers. Placeholders: {tree} {be_port} {fe_port}
+# {debug_port} {url} {domain}. Unset, greed uses its built-in Spring Boot (Gradle) and Vite launchers.
+# backend = "cd {tree}/backend && PORT={be_port} npm start"
+# frontend = "cd {tree}/frontend && npx vite --port {fe_port} --strictPort"
+
+[herdr]
+enabled = true                # used only when the herdr binary is on PATH; otherwise plain git worktrees
+# worktrees = "~/.herdr/worktrees/<repo name>"
+
+[jira]                        # needs the Atlassian CLI (acli); off while project is empty
+project = ""                  # example: "PROJ"
+site = ""                     # example: "example.atlassian.net"; also turns on Confluence for follow
+selected_status = "Selected for Development"
+in_progress_status = "In Progress"
+review_status = "Ready for review"
+goals_jql = ""                # example: 'project = PROJ AND summary ~ "Calendar week" ORDER BY created DESC'
+
+[teams]                       # reads the Teams desktop app's local cache; see the README's caveat
+enabled = false
+oncall_channel = ""           # example: "Support/General"
+oncall_hours = [8, 19]
