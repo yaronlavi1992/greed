@@ -5,8 +5,7 @@ description: Record a smooth GIF of a UI interaction (visible cursor gliding to 
 
 # PR GIF
 
-Record with `agent-browser` (the agents' Chrome on :9223 from `bin/agent-chrome`, one `--session <ticket>`),
-convert with `ffmpeg`, host on GitHub `user-attachments`, embed in the PR body with `gh pr edit`.
+Record with Vibium (`greed browser <key>` starts the ticket's signed-in browser) and `take.py`, convert with `ffmpeg`, host on GitHub `user-attachments`, embed in the PR body with `gh pr edit`.
 
 ## 1. Plan the take
 
@@ -18,38 +17,33 @@ convert with `ffmpeg`, host on GitHub `user-attachments`, embed in the PR body w
 ## 2. Record
 
 ```bash
-ab() { agent-browser --session <key> "$@"; }
+greed browser <key>
+vb() { vibium --session <key> "$@"; }
 SP=<scratchpad>
-ab tab new <url>; ab wait --load networkidle; sleep 2
+vb page new <url>; vb wait load; sleep 2
 
-# centre of the first click target
-ab eval "const r=document.querySelector('<sel>').getBoundingClientRect(); JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})"
+# centre of each click target
+vb eval "const r=document.querySelector('<sel>').getBoundingClientRect(); JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})"
 
-ab record start $SP/take.webm --fps 60 --cursor
-ab mouse move <sx> <sy>; ab mouse move <sx+2> <sy+1>   # second move makes the cursor overlay appear at rest
-sleep 0.8
-ab mouse move <x> <y> --human --seed 7 --duration 700 --steps 60
-sleep 0.4
-ab mouse down; sleep 0.12; ab mouse up                 # down/up, not `click <sel>` — click teleports the cursor
-sleep 1.8                                               # hold on the result
-ab record stop
-ab tab close; ab close
+# glides from <sx,sy> to each target in turn and clicks it, then holds on the result
+python3 ~/.claude/skills/pr-gif/take.py <key> $SP/take <sx,sy> <x,y> [<x2,y2> ...] --hold 1.8
 ```
 
+- Chrome gives Vibium no video, so `take.py` captures a frame per mouse step and writes `frames.txt` with each
+  frame's duration. Glides play smoothly at 25 fps; the hold plays in real time at the capture rate.
+- A hover animation during a glide plays faster than it really is. Show such a change with a hold instead.
 - **Start point for the first click: close to the target**, about 120–180 px away, approaching from up-left
   (e.g. `sx = x-130, sy = y-90`). A long first glide reads as wandering and costs frames.
-- Later clicks in the same take: glide target-to-target with `--human`, `--duration` ~500–900 ms scaled to distance,
-  ~0.3–0.5 s pause before each click.
-- Verify the state changed (`ab eval` the element) before converting.
+- Later clicks in the same take: list the targets in order; it glides from one to the next.
+- Verify the state changed (`vb eval` the element) before converting.
 
 ## 3. Convert
 
 ```bash
 cd $SP
-ffmpeg -y -v error -ss 0.45 -i take.webm -vf "crop=<w>:<h>:<x>:<y>,fps=25,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle" demo.gif
+ffmpeg -y -v error -f concat -safe 0 -i take/frames.txt -vf "crop=<w>:<h>:<x>:<y>,fps=25,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle" demo.gif
 ```
 
-- `-ss 0.45` trims the cursor-less lead-in frames.
 - `fps=25`: GIF delays are in 1/100 s, so 25 (or 50) plays evenly; 30 jitters.
 - Crop to the region containing the start point, the path and the result plus some context (viewport is 1600x1000).
 - Aim for ≤ ~2 MB; shorten the hold or tighten the crop before dropping fps.
@@ -61,13 +55,13 @@ ffmpeg -y -v error -ss 0.45 -i take.webm -vf "crop=<w>:<h>:<x>:<y>,fps=25,scale=
 GitHub's API cannot upload images; use the PR page's comment box to get a `user-attachments` URL **without posting**:
 
 ```bash
-ab tab new https://github.com/<org>/<repo>/pull/<n>; ab wait --load networkidle
-ab upload '#fc-new_comment_field' $SP/demo.gif
+vb page new https://github.com/<org>/<repo>/pull/<n>; vb wait load; sleep 2
+vb upload '#fc-new_comment_field' $SP/demo.gif
 # poll until the textarea holds the <img ... src="https://github.com/user-attachments/assets/..."> tag
-ab eval "document.querySelector('#new_comment_field').value"
+vb eval "document.querySelector('#new_comment_field').value"
 # clear the draft so nothing gets posted
-ab eval "const t=document.querySelector('#new_comment_field'); t.value=''; t.dispatchEvent(new Event('input',{bubbles:true})); 'cleared'"
-ab tab close; ab close
+vb eval "const t=document.querySelector('#new_comment_field'); t.value=''; t.dispatchEvent(new Event('input',{bubbles:true})); 'cleared'"
+greed browser <key> --stop
 ```
 
 Then `gh pr view <n> --json body --jq .body > cur.md`. Each GIF's `alt` names the screen it shows. A redo

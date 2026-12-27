@@ -52,5 +52,5 @@ the skills assume the verification and readiness habits below.
 
 ## Browser
 
-- Use [`agent-browser`](https://github.com/vercel-labs/agent-browser) against the agents' own Chrome on :9223 (`bin/agent-chrome`), one `--session` per
-  task, and close tabs when done. Never attach to your personal Chrome profile.
+- Use [`vibium`](https://github.com/VibiumDev/vibium): `greed browser <key>` starts the ticket's own signed-in browser, then
+  `vibium --session <key>` drives it. Run `greed browser <key> --stop` when done. Never attach to your personal Chrome profile.

@@ -28,7 +28,7 @@ Before reading the diff, load what we already know. The report gets a "Context" 
 source read, or "none" where a source doesn't exist:
 - the ticket's epic (`acli jira workitem view <KEY>`, its parent), the epic's other tickets and their
   open PRs, so the review judges fit with the rest of the work
-- the design doc the epic links (Confluence; `agent-browser` when the API can't reach it)
+- the design doc the epic links (Confluence; `greed browser <key>` and `vibium` when the API can't reach it)
 - the briefing for the epic or area in `~/Documents/notes/20-workflows/briefings/`; check a line
   against its source before a finding relies on it, and never cite an `(inferred)` line as fact
 - for a revert or hotfix: the PR it reverts and the request behind it. That diff is the spec; check
@@ -121,7 +121,7 @@ that is the user's call.
 
 ## 7. Clean up
 
-`agent-browser --session <key> tab close` and `close`. If this command started the stack, `greed down
+`greed browser <key> --stop`. If this command started the stack, `greed down
 <key>` after posting — or tell the user it is still up if you stopped at the draft.
 
 Report: report path, round, verdict, posted or drafted, stack state.

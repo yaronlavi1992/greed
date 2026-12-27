@@ -76,13 +76,18 @@ repo to provide: `/implement`, `/review-eval` and `/on-call`.
 - **[unslop](https://github.com/theclaymethod/unslop)**, a skill that strips AI writing patterns. The rules
   in `examples/CLAUDE.md` run it over PR bodies, docs and reports before they are posted.
 - **[herdr](https://github.com/herdrdev/herdr)**, for terminal panes per worktree (`client = "herdr"`).
-- **[agent-browser](https://github.com/vercel-labs/agent-browser)**, which drives the agents' Chrome from `bin/agent-chrome` for the `verify`,
-  `before-after` and `pr-gif` skills.
+- **[Vibium](https://github.com/VibiumDev/vibium)** (`npm install -g vibium`), which drives the agents' browsers for the `verify`,
+  `before-after` and `pr-gif` skills. `greed browser --import` gives the agents every login in your
+  Chrome; `greed browser --login`, then `--login-done`, signs them in separately instead. Each ticket gets its own
+  browser on a copy of that profile.
 
 ## Caveats
 
 - **Teams** is read from the desktop app's private local cache (IndexedDB), not a supported API. It can
   break with any Teams update, and you should check it is allowed by your organization before enabling it.
+- **Imported logins** (`greed browser --import`) let unattended runs reach every site you are signed in to, mail and
+  banking included. They are saved unprotected in greed's state folder. Google
+  refuses imported logins; use `--login` for it.
 - **Unattended runs** act on your behalf with your GitHub and Claude credentials. They are told never to
   post, push to others' branches or merge without asking, but review what the watch rules do before
   leaving them on.
@@ -95,7 +100,6 @@ repo to provide: `/implement`, `/review-eval` and `/on-call`.
     claude/skills/      skills, copied into ~/.claude/skills by the daemon
     claude/agents/      agent definitions, symlink into ~/.claude/agents
     mod/greed/          Claude Code plugin linking to greed's page
-    bin/agent-chrome    a separate Chrome profile on :9223 for agent browsing
     vscode/greed-close  closes a worktree's VS Code window on greed rm (package with `vsce package`)
     examples/           optional pieces not installed by default, and example CLAUDE.md rules
 

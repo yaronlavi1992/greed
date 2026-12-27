@@ -8,12 +8,15 @@ greed allow|deny <ticket> [message]     answer the permission prompt the ticket'
 greed answer <ticket> <text>            answer the question the ticket's run waits on
 greed rm <ticket>                       delete the worktree, its workspace and branch, unpushed work included
 greed up|down [ticket]                  serve or stop a checkout (default: the main checkout)
-greed tabs [--close]                    the agents' Chrome tabs on merged or closed work
+greed browser <session> [--stop]        start a ticket's Vibium browser on a copy of the agents' login, or stop it
+greed browser --import [profile]        give the agents every login in my Chrome (default profile: Default)
+greed browser --login | --login-done    or sign them in separately, in a visible browser; then save it
+greed browsers [--close]                browsers still open on merged or closed work
 greed comments                          comments the current branch adds (vs its merge base with origin/main)
 greed claim <record>                    hold a dev record this worktree's tests change; fails while another holds it
 greed release [record]                  let go of one, or of all this worktree holds
 greed claims                            who holds what
-greed evidence <ticket>                 the ticket's newest plan or review page, in the agents' Chrome
+greed evidence <ticket>                 the ticket's newest plan or review page, in its browser
 greed undo <ticket>                     the worktree back to before the last unattended run
 greed base <ticket> on|off              a worktree's code on its base and back (for /before-after)
 greed watch on|off|once [--dry-run]     the PR rules; the daemon keeps running sessions either way
@@ -111,7 +114,8 @@ def main() -> None:
             page = worktree.newest_html(worktree.one(key)["path"])
             if not page:
                 raise SystemExit(f"greed: no plan or review page in {key}'s worktree")
-            worktree.open_in_browser(key, page)
+            from . import browser
+            browser.open_page(key, page)
             print(page)
         elif cmd == "say" and len(rest) >= 2:
             key = worktree.ticket_key(rest[0])
@@ -134,15 +138,29 @@ def main() -> None:
             print(stack.up(tree) if cmd == "up" else (stack.down(tree) or f"stopped {tree}"))
         elif cmd == "comments":
             print("\n".join(worktree.added_comments(".")) or "no added comments")
-        elif cmd == "tabs":
-            from . import browser, github
-            if not browser.up():
-                print("agent Chrome is not running")
-                return
-            stale = browser.stale(sh.gh("pr", "list", "--state", "all", "--limit", "300", "--json", "number,state,headRefName"), github.slug())
-            print("\n".join(f"  {u}" for u in stale) or "no stale tabs")
-            if stale and "--close" in rest:
-                print(f"closed {browser.close(set(stale))} tab(s)")
+        elif cmd == "browser" and rest:
+            from . import browser
+            if rest[0] == "--import" and len(rest) <= 2:
+                print(f"imported {browser.import_chrome(rest[1] if len(rest) == 2 else 'Default')} cookies and local storage")
+            elif rest == ["--login"]:
+                browser.login()
+                print("sign in, then run `greed browser --login-done`")
+            elif rest == ["--login-done"]:
+                browser.login_done()
+            elif len(rest) == 2 and rest[1] == "--stop":
+                browser.stop(rest[0])
+            elif len(rest) == 1 and not rest[0].startswith("-"):
+                browser.start(rest[0])
+                print(f"vibium --session {rest[0].lower()}")
+            else:
+                usage()
+        elif cmd == "browsers":
+            from . import browser
+            stale = browser.stale(sh.gh("pr", "list", "--state", "all", "--limit", "300", "--json", "number,state,headRefName"))
+            print("\n".join(f"  {name}" for name in stale) or "no stale browsers")
+            if "--close" in rest:
+                for name in stale:
+                    browser.stop(name)
         elif cmd == "undo" and rest:
             print("\n".join(worktree.undo(worktree.ticket_key(rest[0]))))
         elif cmd == "base" and len(rest) == 2 and rest[1] in ("on", "off"):
