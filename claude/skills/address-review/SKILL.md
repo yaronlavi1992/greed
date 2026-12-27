@@ -70,7 +70,7 @@ A failing check you cannot fix within the finding's scope → revert that findin
 to the list for me, and say why.
 
 A Fix that changes what a screen shows or does is verified live and shown to me: `greed up <key>`
-unless the stack is up, then drive it with `agent-browser --session <key>` on
+unless the stack is up, then drive it with `greed browser <key>` and `vibium --session <key>` on
 `http://<key, lowercase>.app.localhost`. Capture the screen *before* making that fix (the PR
 head as it is), then the same screen after it: screenshots for a static change, a GIF (as the
 `pr-gif` skill records one) for an interaction. Save them under `reviews/<KEY>-pr<n>-proof/`. Run

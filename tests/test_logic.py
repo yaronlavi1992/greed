@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from greed import follow, github, goals, oncall, otel, stack, watch, web, worktree
+from greed import browser, config, follow, github, goals, hooks, oncall, otel, panes, sh, stack, watch, web, worktree
 
 ME = "me"
 
@@ -303,3 +303,64 @@ def test_config_reads_toml(tmp_path, monkeypatch):
     finally:
         monkeypatch.delenv("GREED_CONFIG")
         importlib.reload(config)
+
+
+@pytest.fixture
+def vibium(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "BROWSER_PROFILE", tmp_path / "profile")
+    monkeypatch.setattr(config, "BROWSER_SESSIONS", tmp_path / "sessions")
+    monkeypatch.setattr(config, "BROWSER_LOGIN_OPEN", tmp_path / "login-open")
+    calls = []
+    monkeypatch.setattr(sh, "run", lambda *argv, **kw: calls.append([str(a) for a in argv]) or "")
+    return calls
+
+
+def test_a_browser_runs_on_its_own_copy_of_the_login(vibium):
+    config.BROWSER_PROFILE.mkdir()
+    (config.BROWSER_PROFILE / "Cookies").write_text("login")
+    browser.start("PROJ-1")
+    copy = config.BROWSER_SESSIONS / "proj-1"
+    assert (copy / "Cookies").read_text() == "login"
+    assert str(copy) in vibium[0]
+    browser.stop("proj-1")
+    assert not copy.exists() and (config.BROWSER_PROFILE / "Cookies").exists()
+
+
+def test_no_browser_starts_while_the_login_is_open(vibium):
+    browser.login()
+    with pytest.raises(SystemExit):
+        browser.start("proj-1")
+    browser.login_done()
+    browser.start("proj-1")
+
+
+def test_a_session_name_cannot_leave_the_sessions_folder(vibium):
+    with pytest.raises(SystemExit):
+        browser.start("../profile")
+
+
+def test_closing_a_ticket_leaves_similar_keys_open(vibium):
+    for name in ("proj-1", "proj-1-after", "proj-12"):
+        browser.start(name)
+    assert browser.close_sessions("PROJ-1") == ["proj-1", "proj-1-after"]
+    assert browser.sessions() == ["proj-12"]
+
+
+def test_stale_browsers_are_those_of_finished_tickets(vibium, monkeypatch):
+    for name in ("proj-1", "proj-2", "proj-3", "scratch"):
+        browser.start(name)
+    monkeypatch.setattr(panes, "worktrees", lambda: [
+        {"path": f"/w/{b}", "branch": b, "is_linked_worktree": True} for b in ("PROJ-1-a", "PROJ-2-b")])
+    prs = [{"headRefName": "PROJ-1-a", "state": "OPEN"}, {"headRefName": "PROJ-2-b", "state": "MERGED"}]
+    assert browser.stale(prs) == ["proj-2", "proj-3"]
+
+
+@pytest.mark.parametrize("command,denied", [
+    ("vibium --session proj-1 go http://localhost:3000", True),
+    ("vb go localhost:3000/x", True),
+    ("curl localhost:3000", False),
+    ("vibium go http://proj-1.app.localhost", False)])
+def test_vibium_in_a_worktree_never_drives_the_main_checkout(command, denied, monkeypatch):
+    monkeypatch.setattr(hooks.db, "put", lambda *a: None)
+    event = {"cwd": "/x/worktrees/app/proj-1-a", "tool_input": {"command": command}}
+    assert bool(hooks.pre_bash(event)) is denied

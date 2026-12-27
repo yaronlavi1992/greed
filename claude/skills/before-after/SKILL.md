@@ -39,8 +39,8 @@ the same run.
    by their names and routes. Find dev data that shows each
    (Mongo dev MCP is fine to query; changing dev data to set up a state is fine after `greed claim
    <record key>`, which fails while another worktree holds it; `greed release` at clean up).
-3. `agent-browser --session <key>`, `tab new` per screen on the before source, screenshot each
-   state to `plans/shots/<KEY>/before-<n>-<slug>.png`.
+3. `greed browser <key>`, then `vibium --session <key> page new <url>` per screen on the before source,
+   and `screenshot -o plans/shots/<KEY>/before-<n>-<slug>.png` for each state.
 4. Write `plans/shots/<KEY>/screens.md`: per screen, the URL, the steps to reach the state, and
    the data used — enough for the after run to reproduce it exactly.
 
@@ -58,6 +58,6 @@ Needs `screens.md`. No code changes yet → stop, nothing to compare.
 
 ## Clean up
 
-`agent-browser --session <key> tab close` and `close`. Leave the stack up.
+`greed browser <key> --stop`. Leave the stack up.
 
 Report one line: the path written (or why nothing was), and the stack URL.

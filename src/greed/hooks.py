@@ -5,7 +5,7 @@ inside a ticket worktree.
   permission
             Desktop opens a handed-over session in accept-edits whatever the settings say; the first prompt
             is approved and switches the session to bypass, which is my default everywhere
-  pre-bash  agent-browser in a worktree never drives localhost:3000, which serves the main checkout; a git
+  pre-bash  Vibium in a worktree never drives localhost:3000, which serves the main checkout; a git
             command that moves a app checkout gets its tracked .claude/settings.json back first"""
 import json
 import re
@@ -16,6 +16,7 @@ from . import db
 
 WORKTREE = re.compile(r"/worktrees/app/([a-z]+-\d+)")
 MAIN_APP = re.compile(r"\blocalhost:3000\b")
+VIBIUM = re.compile(r"\b(vibium|vb)\b")
 MOVES = re.compile(r"\bgit\s+(pull|rebase|merge|checkout|switch)\b")
 
 # A turn cut off with Esc never reaches Stop; busy older than this is taken as over.
@@ -66,7 +67,7 @@ def pre_bash(event: dict) -> dict | None:
         top = sh.git(event["cwd"], "rev-parse", "--show-toplevel", check=False).strip()
         if top:
             worktree.restore_settings(top)
-    if not (m and "agent-browser" in command and MAIN_APP.search(command)):
+    if not (m and VIBIUM.search(command) and MAIN_APP.search(command)):
         return None
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
             "permissionDecisionReason": f"localhost:3000 serves the main checkout, not this branch. "

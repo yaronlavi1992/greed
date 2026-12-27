@@ -361,10 +361,8 @@ def remove(key: str, say=print) -> None:
             if not (Path(tree) / ".greed-close").exists():
                 break
             time.sleep(0.25)
-    closed = browser.close_site_tabs(key)
-    if closed:
-        say(f"  closed {closed} agent tab(s) on {key.lower()}.{config.SITE_DOMAIN}")
-    browser.close_sessions(key)
+    if closed := browser.close_sessions(key):
+        say(f"  closed browser {', '.join(closed)}")
     stack.forget(tree)
     for f in [*Path(tree).glob("reviews/*-assessment-*.html"), *Path(tree).glob("reviews/*-code-review-*.json")]:
         (config.STATE / "assessments").mkdir(parents=True, exist_ok=True)
@@ -418,12 +416,6 @@ def added_comments(tree: str) -> list[str]:
 def newest_html(tree: str) -> str | None:
     found = [p for d in ("plans", "reviews") for p in Path(tree, d).glob("*.html")]
     return str(max(found, key=lambda p: p.stat().st_mtime)) if found else None
-
-
-def open_in_browser(key: str, path: str) -> None:
-    # The agents' Chrome, so the page sits with the ticket's other tabs; never my personal one.
-    subprocess.Popen(["agent-browser", "--session", key, "tab", "new", Path(path).as_uri()],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def selected() -> list[dict]:

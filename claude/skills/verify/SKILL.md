@@ -25,15 +25,16 @@ backend), fix that before judging anything; a check on the wrong build proves no
 
 ## 3. Prove each claim on the real thing
 
-- **What the user sees:** `agent-browser --session <key>`, `tab new` per screen, the real user path
-  (clicks and typing, never internal setters). Screenshot the action and the resulting state, light
+- **What the user sees:** `greed browser <key>`, then `vibium --session <key>`: `page new <url>` per
+  screen, `map` for the `@e` refs, the real user path (clicks and typing, never internal setters). Screenshot the action and the resulting state, light
   and dark when the change is visual.
-- **What got saved:** the API response (`network requests --filter <path>`) and the dev DB (Mongo dev
+- **What got saved:** the API response (Vibium lists no network traffic: before the action, wrap
+  `window.fetch` with `eval` to keep each URL, status and body, then read them back; or repeat the GET) and the dev DB (Mongo dev
   MCP) for side effects: rows written, timestamps bumped, audit entries.
 - **What it must not break:** the nearest neighbour feature on the same screen, once.
 - **What a busy, disabled or loading state blocks:** act *during* it — click, right-click, type,
   trigger the same action again — and show nothing happens. That the state appears proves nothing
-  about what it blocks; act within ~100ms of starting it, or throttle the network over CDP if it is too brief.
+  about what it blocks; act within ~100ms of starting it, or delay `window.fetch` with `eval` if it is too brief.
 - **How the file already does it:** for each new call the diff adds, grep the same file and its
   siblings for how they already do the same thing (cloning, cache invalidation, toasts). A second
   way of doing it is a `fail` until changed to the existing one.
@@ -68,4 +69,4 @@ Build `plans/<KEY>-evidence.html` with the `report` skill (`greed report`): one 
 `pass`, `fail` or `inconclusive`, with its screenshot in the row when the proof was something on
 screen. In chat: the path, then one line: proven / not proven, and what is still `fail` or
 `inconclusive`. A merge-readiness score given after this cites the evidence log.
-`agent-browser --session <key> tab close` and `close`; leave the stack up.
+`greed browser <key> --stop`; leave the stack up.

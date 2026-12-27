@@ -87,7 +87,9 @@ ONCALL_MIN_GAP = 300
 TEAMS = _get("teams", "enabled", False) and TEAMS_IDB.is_dir()
 ONCALL = TEAMS and bool(ONCALL_CHANNEL)
 
-AGENT_CDP = "http://127.0.0.1:9223"
+BROWSER_PROFILE = STATE / "browser/profile"
+BROWSER_LOGIN_OPEN = STATE / "browser/login-open"
+BROWSER_SESSIONS = STATE / "browser/sessions"
 OTEL_PORT = 4318
 # Claude Code exports its own metrics; every session greed starts sends them to the daemon.
 # Where interactive sessions open: "desktop" (Claude Desktop) or "herdr" (a pane), the fallback while moving off it.
