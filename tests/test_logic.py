@@ -3,7 +3,23 @@ import re
 
 import pytest
 
-from greed import browser, config, follow, github, goals, hooks, oncall, otel, panes, sh, stack, watch, web, worktree
+from greed import (
+    browser,
+    chrome_import,
+    config,
+    follow,
+    github,
+    goals,
+    hooks,
+    oncall,
+    otel,
+    panes,
+    sh,
+    stack,
+    watch,
+    web,
+    worktree,
+)
 
 ME = "me"
 
@@ -364,3 +380,19 @@ def test_vibium_in_a_worktree_never_drives_the_main_checkout(command, denied, mo
     monkeypatch.setattr(hooks.db, "put", lambda *a: None)
     event = {"cwd": "/x/worktrees/app/proj-1-a", "tool_input": {"command": command}}
     assert bool(hooks.pre_bash(event)) is denied
+
+
+def test_an_imported_cookie_keeps_its_scope_and_outlives_the_browser():
+    base = {"value": "v", "path": "/", "secure": True, "httpOnly": True, "sameSite": "Lax"}
+    host, wide = chrome_import.as_params([
+        {**base, "name": "__Host-a", "domain": "a.com", "session": True, "expires": -1},
+        {**base, "name": "b", "domain": ".a.com", "session": False, "expires": 500}], now=100)
+    assert "domain" not in host and host["url"] == "https://a.com/"
+    assert host["expires"] == 100 + chrome_import.SESSION_COOKIE_LIFE
+    assert wide["domain"] == ".a.com" and wide["expires"] == 500
+
+
+def test_no_import_while_the_login_is_open(vibium):
+    browser.login()
+    with pytest.raises(SystemExit):
+        browser.import_chrome("Default")

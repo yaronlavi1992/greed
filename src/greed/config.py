@@ -88,6 +88,7 @@ TEAMS = _get("teams", "enabled", False) and TEAMS_IDB.is_dir()
 ONCALL = TEAMS and bool(ONCALL_CHANNEL)
 
 BROWSER_PROFILE = STATE / "browser/profile"
+CHROMEDRIVERS = STATE / "browser/chromedriver"
 BROWSER_LOGIN_OPEN = STATE / "browser/login-open"
 BROWSER_SESSIONS = STATE / "browser/sessions"
 OTEL_PORT = 4318

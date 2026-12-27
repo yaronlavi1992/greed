@@ -9,7 +9,8 @@ greed answer <ticket> <text>            answer the question the ticket's run wai
 greed rm <ticket>                       delete the worktree, its workspace and branch, unpushed work included
 greed up|down [ticket]                  serve or stop a checkout (default: the main checkout)
 greed browser <session> [--stop]        start a ticket's Vibium browser on a copy of the agents' login, or stop it
-greed browser --login | --login-done    sign the agents in once, in a visible browser; then save it
+greed browser --import [profile]        give the agents every login in my Chrome (default profile: Default)
+greed browser --login | --login-done    or sign them in separately, in a visible browser; then save it
 greed browsers [--close]                browsers still open on merged or closed work
 greed comments                          comments the current branch adds (vs its merge base with origin/main)
 greed claim <record>                    hold a dev record this worktree's tests change; fails while another holds it
@@ -139,7 +140,9 @@ def main() -> None:
             print("\n".join(worktree.added_comments(".")) or "no added comments")
         elif cmd == "browser" and rest:
             from . import browser
-            if rest == ["--login"]:
+            if rest[0] == "--import" and len(rest) <= 2:
+                print(f"imported {browser.import_chrome(rest[1] if len(rest) == 2 else 'Default')} cookies and local storage")
+            elif rest == ["--login"]:
                 browser.login()
                 print("sign in, then run `greed browser --login-done`")
             elif rest == ["--login-done"]:

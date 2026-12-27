@@ -4,7 +4,7 @@ import re
 import shutil
 from pathlib import Path
 
-from . import config, panes, sh
+from . import chrome_import, config, panes, sh
 
 LOGIN = "greed-login"
 
@@ -50,6 +50,14 @@ def stop(name: str) -> None:
         return
     _vibium(name, "stop", check=False)
     shutil.rmtree(profile)
+
+
+def import_chrome(profile: str) -> int:
+    """My Chrome logins, for every browser started from now on; one already open keeps what it has."""
+    if config.BROWSER_LOGIN_OPEN.exists():
+        raise SystemExit("greed: the login browser is open; finish with `greed browser --login-done`")
+    config.BROWSER_PROFILE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return chrome_import.run(profile)
 
 
 def login() -> None:
